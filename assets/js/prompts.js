@@ -337,6 +337,19 @@
     return state.space === 'personal' ? getUserPrompts() : BUILTIN_PROMPTS.concat(state.shared);
   }
 
+  function categoryIcon(category) {
+    var icon;
+    switch (category) {
+      case '写作': icon = ['pen', 'M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4']; break;
+      case '工作': icon = ['case', 'M3 7h18v13H3ZM9 7V4h6v3M3 12q9 4 18 0M12 13v3']; break;
+      case '编程': icon = ['code', 'm7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16']; break;
+      case '思考': icon = ['bulb', 'M9 17c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8ZM10 21h4']; break;
+      case '': icon = ['grid', 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z']; break;
+      default: icon = ['note', 'M5 3h14v18H5ZM9 8h6M9 12h6M9 16h3'];
+    }
+    return '<svg class="prompt-icon icon-' + icon[0] + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + icon[1] + '"/></svg>';
+  }
+
   function renderCategories() {
     var prompts = getSpacePrompts().filter(function (prompt) { return prompt.kind === state.kind; });
     var isImage = state.kind === 'image';
@@ -348,7 +361,7 @@
     document.getElementById('prompt-category-title').textContent = isImage ? '模型 / 平台' : '场景分类';
     categoryNav.innerHTML = [''].concat(categories).map(function (item) {
       var count = item ? prompts.filter(function (prompt) { return (prompt[field] || '未分类') === item; }).length : prompts.length;
-      return '<button class="prompt-category-nav__item" type="button" data-category="' + escapeHtml(item) + '" aria-current="' + (selected === item) + '"><span>' + escapeHtml(item || (isImage ? '全部模型' : '全部场景')) + '</span><small>' + count + '</small></button>';
+      return '<button class="prompt-category-nav__item" type="button" data-category="' + escapeHtml(item) + '" aria-current="' + (selected === item) + '">' + categoryIcon(item) + '<span>' + escapeHtml(item || (isImage ? '全部模型' : '全部场景')) + '</span><small>' + count + '</small></button>';
     }).join('');
     syntaxFilter.parentElement.hidden = !isImage;
     syntaxFilter.innerHTML = '<option value="">全部格式</option>' + Object.keys(SYNTAX_LABELS).map(function (key) { return '<option value="' + key + '">' + SYNTAX_LABELS[key] + '</option>'; }).join('');
@@ -394,10 +407,10 @@
   function renderCard(prompt) {
     if (prompt.kind === 'image') return renderPaintingCard(prompt);
     return '<article class="prompt-card" data-prompt-id="' + escapeHtml(prompt.id) + '">' +
-      '<header class="prompt-card__header"><span class="prompt-card__symbol" aria-hidden="true">⌘</span><span class="prompt-card__category">' + escapeHtml(prompt.category) + '</span></header>' +
+      '<header class="prompt-card__header"><span class="prompt-card__symbol" aria-hidden="true">' + categoryIcon(prompt.category) + '</span><span class="prompt-card__category">' + escapeHtml(prompt.category) + '</span></header>' +
       '<h2><button class="prompt-title-button" type="button" data-action="preview">' + escapeHtml(prompt.title) + '</button></h2>' +
       '<p class="prompt-card__description">' + escapeHtml(prompt.description || '暂无简介') + '</p>' +
-      '<pre class="prompt-card__content">' + escapeHtml(prompt.content.slice(0, 260)) + '</pre>' +
+      '<pre class="prompt-card__content"><span>' + escapeHtml(prompt.content.slice(0, 260)) + '</span></pre>' +
       '<div class="prompt-card__tags">' + prompt.tags.map(function (tag) { return '<span class="prompt-tag">' + escapeHtml(tag) + '</span>'; }).join('') + '</div>' +
       '<footer class="prompt-card__footer">' + cardActions(prompt) + '</footer></article>';
   }
