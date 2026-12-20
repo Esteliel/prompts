@@ -104,8 +104,28 @@
     }
   }
 
-  function parseHtml(html, shareUrl) {
-    var serialized = extractJsonArray(extractStream(String(html || '')));
+  function extractOctaneShare(html) {
+    var pattern = /<script\b[^>]*\sid\s*=\s*(["'])(__OCTANE_HOME_PROPS__|__WEB_MOBILE_DATA__)\1[^>]*>([\s\S]*?)<\/script>/gi;
+    var match;
+    var shared = null;
+    while ((match = pattern.exec(html))) {
+      var data;
+      try { data = JSON.parse(match[3]); } catch (error) { continue; }
+      var content = data && data.sharedImagePrompt;
+      if (!content || typeof content.title !== 'string' || typeof content.prompt !== 'string') continue;
+      var title = content.title.trim();
+      var prompt = content.prompt.trim();
+      if (!title || !prompt) continue;
+      var images = data.sharedPromptImages || {};
+      var imageUrl = [content.imageUrl, images.secureUrl, images.ogImage].find(isTrustedImageUrl) || '';
+      shared = { title: title, prompt: prompt, imageUrl: imageUrl };
+      if (imageUrl) return shared;
+    }
+    return shared;
+  }
+
+  function extractLegacyShare(html) {
+    var serialized = extractJsonArray(extractStream(html));
     if (!serialized) throw new Error('分享页没有可解析的数据，链接可能已失效。');
     var rootData = unflatten(serialized);
     var loaderData = rootData && rootData.loaderData;
@@ -127,11 +147,17 @@
     var imageUrl = generatedImage && generatedImage.image_url;
     if (!isTrustedImageUrl(imageUrl)) imageUrl = isTrustedImageUrl(post && post.preview_image_url) ? post.preview_image_url : '';
     if (!title || !prompt) throw new Error('这个分享页没有公开可导入的绘画提示词。');
+    return { title: title, prompt: prompt, imageUrl: imageUrl || '' };
+  }
+
+  function parseHtml(html, shareUrl) {
+    html = String(html || '');
+    var shared = extractOctaneShare(html) || extractLegacyShare(html);
     return {
       shareUrl: normalizeUrl(shareUrl),
-      title: title,
-      prompt: prompt,
-      imageUrl: imageUrl || '',
+      title: shared.title,
+      prompt: shared.prompt,
+      imageUrl: shared.imageUrl,
       model: 'ChatGPT',
       promptPart: 'complete',
       syntax: 'natural_language'
